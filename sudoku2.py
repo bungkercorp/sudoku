@@ -26,6 +26,7 @@ PINK = (236, 64, 122)
 LIGHT_PINK = (255, 240, 245)
 RED = (220, 53, 69)
 DARK_RED = (139, 0, 0)
+LIGHT_RED = (255, 182, 193)
 
 # Create the screen
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -132,7 +133,18 @@ class SudokuGame:
                     return False
         return True
     
-    def get_hint(self):
+    def get_hint(self, selected_cell=None):
+        # If a cell is selected, give hint for that specific cell
+        if selected_cell:
+            row, col = selected_cell
+            # Only give hint if the cell is empty and not an original number
+            if self.board[row][col] == 0 and (not self.original_board or self.original_board[row][col] == 0):
+                for num in range(1, 10):
+                    if self.is_valid(self.board, row, col, num):
+                        return (row, col, num)
+            return None
+        
+        # If no cell selected, find a random empty cell (old behavior)
         empty_cells = []
         for i in range(9):
             for j in range(9):
@@ -176,6 +188,13 @@ class SudokuGame:
         return f"{minutes:02d}:{seconds:02d}"
 
 def draw_grid():
+    # Fill each cell with white background first
+    for i in range(9):
+        for j in range(9):
+            cell_rect = pygame.Rect(MARGIN + j * CELL_SIZE + 1, MARGIN + i * CELL_SIZE + 1, 
+                                   CELL_SIZE - 2, CELL_SIZE - 2)
+            pygame.draw.rect(screen, WHITE, cell_rect)
+    
     # Draw the main grid lines
     for i in range(10):
         line_width = 3 if i % 3 == 0 else 1
@@ -193,13 +212,32 @@ def draw_numbers(game):
                 # Different colors for original vs user input
                 if game.original_board and game.original_board[i][j] != 0:
                     color = BLACK  # Original numbers in black
+                    font_to_use = number_font
                 else:
-                    color = BLUE   # User input in blue
+                    # User input in dark blue with bold font for better visibility
+                    color = (0, 0, 139)  # Dark blue for user input
+                    font_to_use = pygame.font.SysFont('Arial', 30, bold=True)  # Larger, bold font for user input
                 
-                text = number_font.render(str(game.board[i][j]), True, color)
+                text = font_to_use.render(str(game.board[i][j]), True, color)
                 text_rect = text.get_rect()
                 text_rect.center = (MARGIN + j * CELL_SIZE + CELL_SIZE // 2, 
                                   MARGIN + i * CELL_SIZE + CELL_SIZE // 2)
+                
+                # Add stronger outline for user input numbers for maximum contrast
+                if game.original_board and game.original_board[i][j] == 0:
+                    # Create stronger outline effect for user input
+                    outline_color = WHITE
+                    # Double outline for better visibility
+                    for dx, dy in [(-2,-2), (-2,-1), (-2,0), (-2,1), (-2,2),
+                                  (-1,-2), (-1,-1), (-1,0), (-1,1), (-1,2),
+                                  (0,-2), (0,-1), (0,1), (0,2),
+                                  (1,-2), (1,-1), (1,0), (1,1), (1,2),
+                                  (2,-2), (2,-1), (2,0), (2,1), (2,2)]:
+                        outline_text = font_to_use.render(str(game.board[i][j]), True, outline_color)
+                        outline_rect = outline_text.get_rect()
+                        outline_rect.center = (text_rect.centerx + dx, text_rect.centery + dy)
+                        screen.blit(outline_text, outline_rect)
+                
                 screen.blit(text, text_rect)
 
 def draw_selected_cell(selected_cell):
@@ -207,26 +245,32 @@ def draw_selected_cell(selected_cell):
         row, col = selected_cell
         rect = pygame.Rect(MARGIN + col * CELL_SIZE + 2, MARGIN + row * CELL_SIZE + 2, 
                           CELL_SIZE - 4, CELL_SIZE - 4)
-        pygame.draw.rect(screen, LIGHT_BLUE, rect)
-        pygame.draw.rect(screen, BLUE, rect, 3)
+        # Use light red background for better visibility
+        pygame.draw.rect(screen, (255, 230, 230), rect)  # Light red background
+        pygame.draw.rect(screen, RED, rect, 4)  # Red border for selection
 
 def draw_number_pad():
-    # Number pad background with red color
-    pad_rect = pygame.Rect(GRID_SIZE + MARGIN + 20, MARGIN, 170, 140)
-    pygame.draw.rect(screen, RED, pad_rect)
-    pygame.draw.rect(screen, DARK_RED, pad_rect, 3)
+    # Main control panel background - larger and more attractive
+    panel_rect = pygame.Rect(GRID_SIZE + MARGIN + 20, MARGIN, 170, 200)
+    pygame.draw.rect(screen, LIGHT_GRAY, panel_rect)
+    pygame.draw.rect(screen, BLACK, panel_rect, 3)
     
-    # Number buttons in a more organized 3x3 grid
+    # Number pad section background - red background only for number buttons area
+    number_pad_rect = pygame.Rect(GRID_SIZE + MARGIN + 30, MARGIN + 10, 150, 150)
+    pygame.draw.rect(screen, RED, number_pad_rect)
+    pygame.draw.rect(screen, DARK_RED, number_pad_rect, 2)
+    
+    # Number buttons in a 3x3 grid - positioned inside the red background
     numbers = [
         [1, 2, 3],
         [4, 5, 6],
         [7, 8, 9]
     ]
     
-    button_size = 45
-    button_spacing = 10
-    start_x = GRID_SIZE + MARGIN + 32
-    start_y = MARGIN + 15
+    button_size = 40
+    button_spacing = 8
+    start_x = GRID_SIZE + MARGIN + 40
+    start_y = MARGIN + 20
     
     for i, row in enumerate(numbers):
         for j, num in enumerate(row):
@@ -234,7 +278,12 @@ def draw_number_pad():
             btn_y = start_y + i * (button_size + button_spacing)
             btn_rect = pygame.Rect(btn_x, btn_y, button_size, button_size)
             
-            # Button background
+            # Button background with gradient effect
+            pygame.draw.rect(screen, WHITE, btn_rect)
+            pygame.draw.rect(screen, GRAY, btn_rect, 1)
+            # Add subtle shadow
+            shadow_rect = pygame.Rect(btn_x + 2, btn_y + 2, button_size, button_size)
+            pygame.draw.rect(screen, (200, 200, 200), shadow_rect)
             pygame.draw.rect(screen, WHITE, btn_rect)
             pygame.draw.rect(screen, BLACK, btn_rect, 2)
             
@@ -244,56 +293,64 @@ def draw_number_pad():
             screen.blit(text, text_rect)
 
 def draw_hint_button():
-    # Hint button (replacing Periksa)
-    hint_rect = pygame.Rect(GRID_SIZE + MARGIN + 20, MARGIN + 170, 170, 40)
+    # Hint button - positioned below the red background area
+    hint_rect = pygame.Rect(GRID_SIZE + MARGIN + 20, MARGIN + 220, 170, 40)
+    # Add gradient effect
+    pygame.draw.rect(screen, LIGHT_YELLOW, hint_rect)
     pygame.draw.rect(screen, YELLOW, hint_rect)
     pygame.draw.rect(screen, BLACK, hint_rect, 2)
-    hint_text = button_font.render("Hint", True, BLACK)
+    
+    # Show different text based on whether a cell is selected
+    if game.selected_cell:
+        hint_text = button_font.render("💡 Get Hint", True, BLACK)
+    else:
+        hint_text = button_font.render("💡 Select Cell", True, GRAY)
+    
     hint_text_rect = hint_text.get_rect(center=hint_rect.center)
     screen.blit(hint_text, hint_text_rect)
 
 def draw_action_buttons():
-    # Action buttons - arranged in 2 rows
+    # Action buttons - arranged in 2 rows, positioned lower
     button_width = 80
-    button_height = 30
+    button_height = 35
     button_spacing = 10
     start_x = GRID_SIZE + MARGIN + 20
     
-    # First row
-    row1_y = MARGIN + 230
+    # First row - moved further down
+    row1_y = MARGIN + 280
     
-    # Upload button
+    # Upload button with icon
     upload_btn = pygame.Rect(start_x, row1_y, button_width, button_height)
     pygame.draw.rect(screen, GREEN, upload_btn)
     pygame.draw.rect(screen, BLACK, upload_btn, 2)
-    upload_text = title_font.render("Upload", True, WHITE)
+    upload_text = title_font.render("📁 Upload", True, WHITE)
     upload_text_rect = upload_text.get_rect(center=upload_btn.center)
     screen.blit(upload_text, upload_text_rect)
     
-    # Reset button
+    # Reset button with icon
     reset_btn = pygame.Rect(start_x + button_width + button_spacing, row1_y, button_width, button_height)
     pygame.draw.rect(screen, BLUE, reset_btn)
     pygame.draw.rect(screen, BLACK, reset_btn, 2)
-    reset_text = title_font.render("Reset", True, WHITE)
+    reset_text = title_font.render("🔄 Reset", True, WHITE)
     reset_text_rect = reset_text.get_rect(center=reset_btn.center)
     screen.blit(reset_text, reset_text_rect)
     
     # Second row
     row2_y = row1_y + button_height + button_spacing
     
-    # Solution button
+    # Solution button with icon
     solution_btn = pygame.Rect(start_x, row2_y, button_width, button_height)
     pygame.draw.rect(screen, PINK, solution_btn)
     pygame.draw.rect(screen, BLACK, solution_btn, 2)
-    solution_text = title_font.render("Solution", True, WHITE)
+    solution_text = title_font.render("✨ Solution", True, WHITE)
     solution_text_rect = solution_text.get_rect(center=solution_btn.center)
     screen.blit(solution_text, solution_text_rect)
     
-    # New Game button
+    # New Game button with icon
     new_game_btn = pygame.Rect(start_x + button_width + button_spacing, row2_y, button_width, button_height)
     pygame.draw.rect(screen, DARK_RED, new_game_btn)
     pygame.draw.rect(screen, BLACK, new_game_btn, 2)
-    new_game_text = title_font.render("New Game", True, WHITE)
+    new_game_text = title_font.render("🎮 New", True, WHITE)
     new_game_text_rect = new_game_text.get_rect(center=new_game_btn.center)
     screen.blit(new_game_text, new_game_text_rect)
 
@@ -313,12 +370,16 @@ def open_file_dialog():
     return filename
 
 def draw_timer():
-    # Timer only (removed level info and extra buttons)
-    timer_bg = pygame.Rect(MARGIN, MARGIN + GRID_SIZE + 20, 200, 35)
-    pygame.draw.rect(screen, LIGHT_GRAY, timer_bg)
-    pygame.draw.rect(screen, BLACK, timer_bg, 2)
+    # Timer with better styling
+    timer_bg = pygame.Rect(MARGIN, MARGIN + GRID_SIZE + 20, 200, 40)
+    pygame.draw.rect(screen, WHITE, timer_bg)
+    pygame.draw.rect(screen, BLACK, timer_bg, 3)
     
-    timer_text = timer_font.render(f"Time: {game.get_elapsed_time()}", True, BLACK)
+    # Add inner shadow effect
+    inner_bg = pygame.Rect(MARGIN + 3, MARGIN + GRID_SIZE + 23, 194, 34)
+    pygame.draw.rect(screen, LIGHT_GRAY, inner_bg)
+    
+    timer_text = timer_font.render(f"⏱️ Time: {game.get_elapsed_time()}", True, BLACK)
     timer_text_rect = timer_text.get_rect(center=timer_bg.center)
     screen.blit(timer_text, timer_text_rect)
 
@@ -334,11 +395,11 @@ def handle_click(pos, game):
             print(f"Selected cell: {row}, {col}")  # Debug print
             return
     
-    # Number pad clicks
-    button_size = 45
-    button_spacing = 10
-    start_x = GRID_SIZE + MARGIN + 32
-    start_y = MARGIN + 15
+    # Number pad clicks - updated coordinates
+    button_size = 40
+    button_spacing = 8
+    start_x = GRID_SIZE + MARGIN + 40
+    start_y = MARGIN + 20
     
     for i in range(3):
         for j in range(3):
@@ -361,21 +422,28 @@ def handle_click(pos, game):
                         print(f"Cannot modify original number at ({r}, {c})")  # Debug print
                 return
     
-    # Hint button
-    hint_rect = pygame.Rect(GRID_SIZE + MARGIN + 20, MARGIN + 170, 170, 40)
+    # Hint button - updated coordinates
+    hint_rect = pygame.Rect(GRID_SIZE + MARGIN + 20, MARGIN + 220, 170, 40)
     if hint_rect.collidepoint(pos):
-        hint = game.get_hint()
-        if hint:
-            row, col, num = hint
-            game.board[row][col] = num
+        # Only work if a cell is selected
+        if game.selected_cell:
+            hint = game.get_hint(game.selected_cell)
+            if hint:
+                row, col, num = hint
+                game.board[row][col] = num
+                print(f"Hint: placed {num} at ({row}, {col})")
+            else:
+                print("No hint available for this cell (already filled or invalid)")
+        else:
+            print("Please select a cell first to get a hint")
         return
     
-    # Button coordinates for new layout
+    # Button coordinates for new layout - updated positions
     button_width = 80
-    button_height = 30
+    button_height = 35
     button_spacing = 10
     start_x = GRID_SIZE + MARGIN + 20
-    row1_y = MARGIN + 230
+    row1_y = MARGIN + 280
     row2_y = row1_y + button_height + button_spacing
     
     # Upload button
@@ -445,13 +513,13 @@ def main():
             elif event.type == pygame.KEYDOWN:
                 handle_number_input(event.key, game)
         
-        # Clear screen
-        screen.fill(WHITE)
+        # Clear screen with a nice background color
+        screen.fill((245, 245, 245))  # Light gray background
         
-        # Draw all components
+        # Draw all components in correct order
         draw_grid()
+        draw_selected_cell(game.selected_cell)  # Draw selected cell BEFORE numbers
         draw_numbers(game)
-        draw_selected_cell(game.selected_cell)
         draw_number_pad()
         draw_hint_button()
         draw_action_buttons()
