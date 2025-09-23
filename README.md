@@ -22,3 +22,23 @@ Anda dapat menginstal dependensi ini menggunakan `pip`:
 
 ```bash
 pip install pygame
+```
+
+## Panduan Pengguna 📖
+Cara Bermain
+Tujuan Sudoku adalah mengisi kotak 9x9 dengan angka 1-9.
+Pilih Sel: Klik sel kosong di grid. Sel yang dipilih akan ditandai dengan batas merah.
+Masukkan Angka: Gunakan papan angka di sisi kanan atau tombol angka pada keyboard Anda.
+Memperbaiki Kesalahan: Pilih sel dan tekan tombol Backspace, Delete, atau 0 untuk menghapus angka.
+
+### Kontrol Game
+Number Pad (1-9): Masukkan angka ke sel yang dipilih.
+* **📁 Unggah: Muat teka-teki kustom dari file .txt.
+* **🔄 Atur Ulang: Kembalikan papan ke kondisi awal teka-teki.
+* **✨ Solusi: Secara otomatis mengisi seluruh papan dengan solusi yang benar.
+* **🎮 Baru: Mulai permainan baru dengan teka-teki yang berbeda.
+
+Format File Teka-Teki Kustom
+Untuk memuat teka-teki Anda sendiri, pastikan file .txt Anda memiliki format grid 9x9. Gunakan angka 0 untuk mewakili sel kosong.
+
+Contoh teka-teki.txt:
